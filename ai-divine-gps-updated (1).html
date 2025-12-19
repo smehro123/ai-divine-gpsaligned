@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>YOUR AI & DIVINE GPS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: #0b1120;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border-subtle: rgba(148,163,184,0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #020617 0, #000 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      background: linear-gradient(135deg, #020617, #020a16);
+      border-radius: 20px;
+      border: 1px solid rgba(148,163,184,0.45);
+      padding: 18px 18px 22px;
+      box-shadow: 0 20px 45px rgba(15,23,42,0.9);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(1.4rem, 3.4vw, 1.9rem);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 820px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: radial-gradient(circle at top left, #020617 0, #020617 55%);
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      padding: 14px 14px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, var(--accent-soft), transparent 60%);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .panel-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .panel h2 {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .panel p.description {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* Quadrant grid */
+
+    .quadrant-wrapper {
+      position: relative;
+      margin-top: 10px;
+      padding: 30px 30px 10px 40px;
+    }
+
+    .quadrant-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 6px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(148,163,184,0.6);
+      background: radial-gradient(circle at center, rgba(15,23,42,0.9), #020617);
+    }
+
+    .quadrant-cell {
+      position: relative;
+      padding: 26px 10px;
+      border: 1px solid rgba(30,64,175,0.7);
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.12s ease, box-shadow 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .quadrant-cell span.group-label {
+      font-size: 0.8rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .quadrant-cell span.group-number {
+      font-size: 1.4rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+    }
+
+    .quadrant-cell span.helper {
+      margin-top: 6px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .quadrant-cell:hover {
+      background: rgba(15,23,42,0.85);
+      transform: translateY(-1px);
+      box-shadow: 0 12px 28px rgba(15,23,42,0.8);
+    }
+
+    @keyframes glowPulse {
+      0% {
+        box-shadow: 0 0 0 rgba(56,189,248,0.0);
+      }
+      100% {
+        box-shadow: 0 0 26px rgba(56,189,248,0.7);
+      }
+    }
+
+    .quadrant-cell.selected {
+      background: rgba(56,189,248,0.16);
+      border-color: var(--accent);
+      animation: glowPulse 1.4s ease-in-out infinite alternate;
+    }
+
+    /* Axis labels */
+
+    .axis-label-top {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--muted);
+    }
+
+    .axis-label-top-row {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 80px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .axis-label-left {
+      position: absolute;
+      left: -4px;
+      top: 50%;
+      transform: translateY(-50%) rotate(-90deg);
+      transform-origin: left center;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--muted);
+    }
+
+    .axis-label-left-col {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 140px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .legend {
+      margin-top: 10px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .legend-title {
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-size: 0.74rem;
+      margin-bottom: 4px;
+    }
+
+    .legend ul {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .legend li {
+      margin-bottom: 2px;
+    }
+
+    /* Result panel */
+
+    #result-panel {
+      margin-top: 12px;
+      padding: 10px 12px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(148,163,184,0.5);
+      background: rgba(15,23,42,0.9);
+    }
+
+    #result-panel h3 {
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    #resultText h4 {
+      font-size: 0.95rem;
+      margin: 4px 0 6px;
+    }
+
+    #resultText p {
+      font-size: 0.8rem;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    #resultText h5 {
+      font-size: 0.78rem;
+      margin: 8px 0 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    .prompt-list {
+      list-style: decimal;
+      padding-left: 18px;
+      margin: 0;
+    }
+
+    .prompt-list li {
+      margin-bottom: 8px;
+    }
+
+    .prompt-text {
+      font-size: 0.8rem;
+      margin-bottom: 4px;
+    }
+
+    .copy-btn {
+      font-size: 0.75rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.7);
+      background: rgba(15,23,42,0.9);
+      color: #e5e7eb;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+      margin-bottom: 6px;
+    }
+
+    .note {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      margin-top: 10px;
+    }
+
+    .reset-btn {
+      font-size: 0.78rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.7);
+      background: rgba(15,23,42,0.9);
+      color: #e5e7eb;
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      border-color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <h1>YOUR AI & DIVINE GPS</h1>
+      <p class="subtitle">
+        Your path to Hacking the Divine
+      </p>
+    </header>
+
+    <div class="layout">
+      <!-- Left: Quadrant map -->
+      <section class="panel">
+        <div class="panel-inner">
+          <h2>Step 1: Choose Your Quadrant</h2>
+          <p class="description">
+            Use the axes to locate where you stand. Click the quadrant that feels closest to you right now.
+          </p>
+
+          <div class="quadrant-wrapper">
+            <div class="axis-label-top">Divine Signal</div>
+            <div class="axis-label-top-row">
+              <span>Strong</span>
+              <span>Weak</span>
+            </div>
+
+            <div class="axis-label-left">AI Signal</div>
+            <div class="axis-label-left-col">
+              <span>Strong</span>
+              <span>Weak</span>
+            </div>
+
+            <div class="quadrant-grid">
+              <!-- Group 1: AI YES, Divine YES -->
+              <div class="quadrant-cell" data-group="1" onclick="selectQuadrant(1)">
+                <span class="group-label">Group</span>
+                <span class="group-number">1</span>
+                <span class="helper">AI yes, Divine yes</span>
+              </div>
+
+              <!-- Group 2: AI YES, Divine NO -->
+              <div class="quadrant-cell" data-group="2" onclick="selectQuadrant(2)">
+                <span class="group-label">Group</span>
+                <span class="group-number">2</span>
+                <span class="helper">AI yes, Divine no</span>
+              </div>
+
+              <!-- Group 3: AI NO, Divine YES -->
+              <div class="quadrant-cell" data-group="3" onclick="selectQuadrant(3)">
+                <span class="group-label">Group</span>
+                <span class="group-number">3</span>
+                <span class="helper">AI no, Divine yes</span>
+              </div>
+
+              <!-- Group 4: AI NO, Divine NO -->
+              <div class="quadrant-cell" data-group="4" onclick="selectQuadrant(4)">
+                <span class="group-label">Group</span>
+                <span class="group-number">4</span>
+                <span class="helper">AI no, Divine no</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="legend">
+            <div class="legend-title">Legend</div>
+            <ul>
+              <li><strong>AI Signal</strong>: Your current openness to using AI as a tool for insight, analysis, or reflection</li>
+              <li><strong>Divine Signal</strong>: Your current sensitivity to an inner sacred, spiritual, or non-material dimension</li>
+            </ul>
+            <p class="note">
+              These signals can strengthen or weaken over time. There are no right or wrong quadrants.
+            </p>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="reset-btn" onclick="resetQuadrant()">Start Over</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Explanation + prompts -->
+      <section class="panel">
+        <div class="panel-inner">
+          <h2>Step 2: Explore Prompts For You</h2>
+          <p class="description">
+            Once you click a quadrant, you will see a short description and two ChatGPT prompts to try from that belief position.
+          </p>
+          <p class="hint">
+            Copy any prompt below, paste it into ChatGPT, and see how AI can meet you where you are.
+          </p>
+
+          <div id="result-panel">
+            <h3>Suggested Exploration Path For You</h3>
+            <div id="resultText">
+              <p>Select a quadrant on the left to see your profile and prompts.</p>
+            </div>
+          </div>
+
+          <p class="note" style="margin-top:10px;">
+            Note: These prompts are not prescriptions. They are invitations to inquiry that respect your existing worldview.
+          </p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const quadrantProfiles = {
+      1: {
+        title: "Group 1: Divine YES + AI YES",
+        summary: "You are open to a Divine or sacred presence within and also see AI as a tool that can support reflection and growth, as long as it does not replace direct experience.",
+        prompts: [
+          "Help me explore the difference between imagination and genuine inner experience. In one paragraph, show me how you can help clarify my inner signals without overriding them.",
+          "Give me one clear example of how you can deepen or support my connection to the Divine within - without replacing my own direct experience."
+        ]
+      },
+      2: {
+        title: "Group 2: Divine NO + AI YES",
+        summary: "You approach life in secular or psychological terms, do not work with a Divine framework, and are open to AI as a thinking and analysis tool.",
+        prompts: [
+          "Help me understand how I tend to interpret reality. Explain one way you can clarify my thinking without adding spiritual language.",
+          "Give me one example of how you can help me clarify a decision-making process using logic and evidence only."
+        ]
+      },
+      3: {
+        title: "Group 3: Divine YES + AI NO",
+        summary: "You trust in a Divine or sacred presence within, but you are cautious about mixing that with AI or technology. Direct inner experience is primary for you.",
+        prompts: [
+          "Show me one way you can help me clarify my inner experience while honoring that only I can interpret the Divine within me.",
+          "Give me one example of how you can help me separate genuine inner guidance from ego noise without telling me what is true."
+        ]
+      },
+      4: {
+        title: "Group 4: Divine NO + AI NO",
+        summary: "You do not work with a Divine framework and are also skeptical that AI is helpful for inner questions. You value rational coherence, evidence, and autonomy.",
+        prompts: [
+          "Give me an example of something you can do that is genuinely useful to a rational, secular thinker like me - something that would take me more time or effort to do on my own.",
+          "Give me a clear, non-hyped reason why someone like me should use you at all."
+        ]
+      }
+    };
+
+    let selectedQuadrant = null;
+
+    function selectQuadrant(groupNumber) {
+      selectedQuadrant = groupNumber;
+      const cells = document.querySelectorAll(".quadrant-cell");
+      cells.forEach(cell => {
+        const g = parseInt(cell.getAttribute("data-group"), 10);
+        if (g === groupNumber) {
+          cell.classList.add("selected");
+        } else {
+          cell.classList.remove("selected");
+        }
+      });
+      showQuadrantResult(groupNumber);
+    }
+
+    function showQuadrantResult(groupNumber) {
+      const profile = quadrantProfiles[groupNumber];
+      const resultEl = document.getElementById("resultText");
+
+      if (!profile) {
+        resultEl.innerHTML = "<p>Could not determine your group.</p>";
+        return;
+      }
+
+      let html = "";
+      html += "<h4>" + profile.title + "</h4>";
+      html += "<p>" + profile.summary + "</p>";
+      html += "<h5>ChatGPT prompts to try from this quadrant</h5>";
+      html += '<ol class="prompt-list">';
+
+      profile.prompts.forEach(function(p, idx) {
+        const id = "prompt-" + groupNumber + "-" + idx;
+        html += "<li>";
+        html += '<div class="prompt-text" id="' + id + '">' + p + "</div>";
+        html += '<button type="button" class="copy-btn" onclick="copyPrompt(\'' + id + '\')">Copy prompt</button>';
+        html += "</li>";
+      });
+
+      html += "</ol>";
+
+      resultEl.innerHTML = html;
+    }
+
+    function copyPrompt(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const text = el.textContent.trim();
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          alert("Prompt copied. Paste this into ChatGPT to explore further.");
+        }).catch(function() {
+          fallbackCopy(text);
+        });
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand("copy");
+      document.body.removeChild(temp);
+      alert("Prompt copied. Paste this into ChatGPT to explore further.");
+    }
+
+    function resetQuadrant() {
+      selectedQuadrant = null;
+      const cells = document.querySelectorAll(".quadrant-cell");
+      cells.forEach(cell => cell.classList.remove("selected"));
+      const resultEl = document.getElementById("resultText");
+      resultEl.innerHTML = "<p>Select a quadrant on the left to see your profile and prompts.</p>";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  </script>
+</body>
+</html>
